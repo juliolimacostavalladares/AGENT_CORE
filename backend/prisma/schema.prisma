@@ -1,0 +1,133 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// User model for platform authentication
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String   // hashed password
+  name      String?
+  role      String   @default("user") // user, admin
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([email])
+  @@index([role])
+}
+
+// Accounts model
+model Account {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  provider      String   @default("google") // google, outlook, etc
+  password      String?
+  firstName     String?
+  lastName      String?
+  recoveryEmail String?
+  status        String   @default("pending") // pending, active, banned, verified
+  proxyId       String?
+  cookies       String?  // JSON stringified
+  tokens        String?  // JSON stringified
+  notes         String?
+  createdAt     DateTime @default(now())
+  lastActivity  DateTime @updatedAt
+
+  @@index([email])
+  @@index([status])
+  @@index([provider])
+}
+
+// Proxy model
+model Proxy {
+  id            String   @id @default(cuid())
+  host          String
+  port          Int
+  username      String?
+  password      String?
+  protocol      String   @default("http") // http, https, socks5
+  location      String?
+  provider      String?
+  isActive      Boolean  @default(true)
+  lastTested    DateTime?
+  testResult    String?  // success, failed, timeout
+  requestCount  Int      @default(0)
+  failureCount  Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([host, port])
+  @@index([isActive])
+  @@index([provider])
+}
+
+// Script model
+model Script {
+  id             String   @id @default(cuid())
+  name           String
+  description    String?
+  language       String   @default("javascript") // javascript, python
+  code           String
+  enabled        Boolean  @default(true)
+  executionCount Int      @default(0)
+  lastRun        DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relation to automation jobs
+  jobs           AutomationJob[]
+
+  @@index([language])
+  @@index([enabled])
+}
+
+// Automation Job model
+model AutomationJob {
+  id        String   @id @default(cuid())
+  name      String
+  scriptId  String
+  script    Script   @relation(fields: [scriptId], references: [id], onDelete: Cascade)
+  schedule  String   @default("*/5 * * * *") // cron format
+  enabled   Boolean  @default(true)
+  status    String   @default("pending") // pending, running, completed, failed
+  config    String?  // JSON stringified
+  lastRun   DateTime?
+  nextRun   DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([enabled])
+  @@index([status])
+  @@index([scriptId])
+}
+
+// Tor Session model
+model TorSession {
+  id              String   @id @default(cuid())
+  currentIP       String?
+  identityChanges Int      @default(0)
+  lastIdentityChange DateTime?
+  isConnected     Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// Browser Session model
+model BrowserSession {
+  id              String   @id @default(cuid())
+  isActive        Boolean  @default(false)
+  currentIP       String?
+  requestCount    Int      @default(0)
+  lastActivity    DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}

@@ -1,0 +1,16 @@
+# Tor Configuration for accounts-service
+
+# SOCKS proxy port
+SocksPort 9050
+
+# Control port for programmatic access
+ControlPort 9051
+
+# Cookie authentication (more secure than password)
+CookieAuthentication 1
+
+# Data directory for circuit storage
+DataDirectory ./data
+
+# Log to console
+Log info stdout
